@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#12151B">
+<title>时间戳转换</title>
+<meta name="description" content="时间戳与日期时间互转,目标时区可下拉选择(UTC-12 至 UTC+14),当前时间戳实时跳动显示。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ink:#12151B;
+  --panel:#1A1E26;
+  --flap:#242933;
+  --flap-seam:rgba(0,0,0,.35);
+  --paper:#F2EEE2;
+  --slate:#8B93A3;
+  --slate-dim:#5B6472;
+  --signal:#3E7BFA;
+  --signal-dim:rgba(62,123,250,.18);
+  --alert:#E85C4A;
+  --rule:rgba(242,238,226,.12);
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --font-cjk:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{
+  background:var(--ink);
+  color:var(--slate);
+  font-family:var(--font-cjk);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:720px;margin:0 auto;padding-left:20px;padding-right:20px;}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+input,select{font:inherit;color:inherit;}
+a{color:var(--signal);}
+::selection{background:var(--signal-dim);}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px;}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+/* topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:22px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:13px;color:var(--slate);}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px var(--signal-dim);animation:pulse 2.2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.tzpick{position:relative;display:flex;align-items:center;}
+.tzpick select{
+  appearance:none;-webkit-appearance:none;
+  background:var(--panel);color:var(--paper);
+  border:1px solid var(--rule);border-radius:999px;
+  padding:8px 32px 8px 14px;font-family:var(--font-mono);font-size:12.5px;font-weight:600;
+}
+.tzpick::after{
+  content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;
+  border-right:1.5px solid var(--slate);border-bottom:1.5px solid var(--slate);
+  transform:translateY(-65%) rotate(45deg);pointer-events:none;
+}
+
+/* hero / ticker */
+.hero{text-align:center;padding:40px 0 28px;}
+.ticker{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-bottom:16px;perspective:300px;}
+.tile{
+  position:relative;width:clamp(24px,7vw,44px);height:clamp(38px,9.5vw,60px);
+  background:var(--flap);border-radius:7px;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 2px 8px rgba(0,0,0,.45);
+}
+.tile::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--flap-seam);z-index:2;}
+.tile .digit{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:600;font-size:clamp(18px,4.6vw,30px);
+  color:var(--paper);font-variant-numeric:tabular-nums;
+}
+.tile.flip .digit{animation:flip .36s var(--ease);}
+@keyframes flip{
+  0%{transform:rotateX(0deg);}
+  48%{transform:rotateX(-92deg);opacity:.5;}
+  52%{transform:rotateX(-92deg);opacity:.5;}
+  100%{transform:rotateX(0deg);}
+}
+.hero-sub{font-family:var(--font-mono);font-size:13.5px;color:var(--slate);margin:0;}
+
+/* sections */
+.section{padding:26px 0;border-top:1px solid var(--rule);}
+.section-label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--paper);margin:0 0 16px;}
+.section-label::after{content:"";flex:1;height:1px;background:var(--rule);}
+.field{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+.field label{font-size:12.5px;color:var(--slate);min-width:64px;}
+.input{
+  flex:1;min-width:160px;background:var(--panel);border:1px solid var(--rule);
+  border-radius:8px;padding:10px 13px;font-size:14.5px;height:40px;
+}
+.input.mono{font-family:var(--font-mono);}
+.input:focus{border-color:var(--signal);}
+.err{color:var(--alert);font-size:12.5px;margin:-2px 0 10px;}
+.seg{display:inline-flex;gap:3px;background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:3px;}
+.seg-btn{border:none;background:transparent;padding:6px 12px;border-radius:999px;font-size:12px;color:var(--slate);}
+.seg-btn.active{background:var(--paper);color:var(--ink);font-weight:700;}
+
+/* rows (results + common formats) */
+.rows{border-top:1px solid var(--rule);margin-top:4px;}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--rule);}
+.row-label{font-size:12px;color:var(--slate-dim);min-width:72px;flex:none;}
+.row-value{flex:1;font-family:var(--font-mono);font-size:14px;color:var(--paper);overflow-x:auto;white-space:nowrap;}
+.copy-btn{flex:none;background:transparent;border:1px solid var(--rule);border-radius:999px;padding:5px 11px;font-size:11.5px;color:var(--slate);}
+.copy-btn:hover{border-color:var(--signal);color:var(--paper);}
+.copy-btn.copied{color:var(--signal);border-color:var(--signal);}
+
+.foot{padding:26px 0 50px;border-top:1px solid var(--rule);font-size:12px;color:var(--slate-dim);}
+.foot p{margin:0 0 6px;}
+
+@media (max-width:420px){
+  .field label{min-width:100%;}
+  .row-label{min-width:60px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="sr-only">时间戳转换</h1>
+  <header class="topbar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>时间戳换算</div>
+    <div class="tzpick">
+      <label for="tzSelect" class="sr-only">目标时区</label>
+      <select id="tzSelect">
+        <option value="-12">UTC-12(贝克岛)</option>
+        <option value="-11">UTC-11(中途岛)</option>
+        <option value="-10">UTC-10(檀香山)</option>
+        <option value="-9">UTC-9(安克雷奇)</option>
+        <option value="-8">UTC-8(洛杉矶)</option>
+        <option value="-7">UTC-7(丹佛)</option>
+        <option value="-6">UTC-6(芝加哥)</option>
+        <option value="-5">UTC-5(纽约)</option>
+        <option value="-4">UTC-4(圣地亚哥)</option>
+        <option value="-3">UTC-3(圣保罗)</option>
+        <option value="-2">UTC-2</option>
+        <option value="-1">UTC-1(亚速尔)</option>
+        <option value="0" selected>UTC+0(伦敦)</option>
+        <option value="1">UTC+1(柏林)</option>
+        <option value="2">UTC+2(开罗)</option>
+        <option value="3">UTC+3(莫斯科)</option>
+        <option value="4">UTC+4(迪拜)</option>
+        <option value="5">UTC+5(卡拉奇)</option>
+        <option value="6">UTC+6(达卡)</option>
+        <option value="7">UTC+7(曼谷)</option>
+        <option value="8">UTC+8(北京/上海)</option>
+        <option value="9">UTC+9(东京)</option>
+        <option value="10">UTC+10(悉尼)</option>
+        <option value="11">UTC+11(努美阿)</option>
+        <option value="12">UTC+12(奥克兰)</option>
+        <option value="13">UTC+13(萨摩亚)</option>
+        <option value="14">UTC+14(基里巴斯)</option>
+      </select>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="ticker" id="ticker" aria-hidden="true"></div>
+    <p class="hero-sub" id="heroSub">—</p>
+  </section>
+
+  <section class="section">
+    <h2 class="section-label">时间戳 → 日期时间</h2>
+    <div class="field">
+      <label for="tsIn">时间戳</label>
+      <input id="tsIn" class="input mono" inputmode="numeric" autocomplete="off" placeholder="例如 1700000000">
+      <div class="seg" id="unitSeg">
+        <button type="button" class="seg-btn active" data-unit="auto">自动</button>
+        <button type="button" class="seg-btn" data-unit="s">秒</button>
+        <button type="button" class="seg-btn" data-unit="ms">毫秒</button>
+      </div>
+    </div>
+    <p class="err" id="tsErr" hidden>请输入整数时间戳</p>
+    <div class="rows">
+      <div class="row">
+        <span class="row-label">本地时间</span>
+        <span class="row-value" id="tsOutLocal">—</span>
+        <button class="copy-btn" type="button" data-for="tsOutLocal">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">ISO 8601</span>
+        <span class="row-value" id="tsOutISO">—</span>
+        <button class="copy-btn" type="button" data-for="tsOutISO">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">相对时间</span>
+        <span class="row-value" id="tsOutRel">—</span>
+        <button class="copy-btn" type="button" data-for="tsOutRel">复制</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-label">日期时间 → 时间戳</h2>
+    <div class="field">
+      <label for="dtIn">日期时间</label>
+      <input id="dtIn" class="input mono" type="datetime-local" step="1" autocomplete="off">
+    </div>
+    <div class="rows">
+      <div class="row">
+        <span class="row-label">Unix 秒</span>
+        <span class="row-value" id="dtOutS">—</span>
+        <button class="copy-btn" type="button" data-for="dtOutS">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">Unix 毫秒</span>
+        <span class="row-value" id="dtOutMs">—</span>
+        <button class="copy-btn" type="button" data-for="dtOutMs">复制</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-label">此刻的常见格式</h2>
+    <div class="rows">
+      <div class="row">
+        <span class="row-label">本地时间</span>
+        <span class="row-value" id="nowLocal">—</span>
+        <button class="copy-btn" type="button" data-for="nowLocal">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">ISO 8601</span>
+        <span class="row-value" id="nowISO">—</span>
+        <button class="copy-btn" type="button" data-for="nowISO">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">中文格式</span>
+        <span class="row-value" id="nowCN">—</span>
+        <button class="copy-btn" type="button" data-for="nowCN">复制</button>
+      </div>
+      <div class="row">
+        <span class="row-label">Unix 秒</span>
+        <span class="row-value" id="nowUnix">—</span>
+        <button class="copy-btn" type="button" data-for="nowUnix">复制</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>目标时区只支持整点 UTC 偏移,不含 UTC+5:30 这类半小时时区。</p>
+    <p>所有换算都在你的浏览器里完成,不会把时间发去服务器。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var WD = ['日','一','二','三','四','五','六'];
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function partsAtOffset(epochMs, offsetH){
+  var dt = new Date(epochMs + offsetH*3600000);
+  return {
+    y: dt.getUTCFullYear(), mo: dt.getUTCMonth()+1, d: dt.getUTCDate(),
+    h: dt.getUTCHours(), mi: dt.getUTCMinutes(), s: dt.getUTCSeconds(),
+    wd: dt.getUTCDay()
+  };
+}
+function fmtLocal(p){ return p.y+'-'+pad(p.mo)+'-'+pad(p.d)+' '+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s); }
+function fmtISO(p, offsetH){
+  var tag = offsetH===0 ? 'Z' : (offsetH>0?'+':'-')+pad(Math.abs(offsetH))+':00';
+  return p.y+'-'+pad(p.mo)+'-'+pad(p.d)+'T'+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s)+tag;
+}
+function fmtCN(p){ return p.y+'年'+p.mo+'月'+p.d+'日 '+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s); }
+function relative(epochMs){
+  var diff = Math.round((epochMs - Date.now())/1000);
+  var abs = Math.abs(diff);
+  if(abs < 1) return '刚刚';
+  var units = [[31536000,'年'],[2592000,'个月'],[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']];
+  for(var i=0;i<units.length;i++){
+    var sec = units[i][0], label = units[i][1];
+    if(abs >= sec){
+      var v = Math.floor(abs/sec);
+      return diff>=0 ? (v+label+'后') : (v+label+'前');
+    }
+  }
+  return '刚刚';
+}
+
+/* clipboard, with a fallback for non-secure contexts (e.g. local file://) */
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise(function(resolve,reject){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      resolve();
+    }catch(err){ reject(err); }
+  });
+}
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('.copy-btn');
+  if(!btn) return;
+  var target = document.getElementById(btn.dataset.for);
+  if(!target || target.textContent==='—') return;
+  copyText(target.textContent).then(function(){
+    var old = btn.textContent;
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    setTimeout(function(){ btn.textContent = old; btn.classList.remove('copied'); }, 1200);
+  }).catch(function(){});
+});
+
+/* ticker: split-flap digits for the live Unix timestamp */
+var tickerEl = document.getElementById('ticker');
+var tiles = [];
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function buildTiles(n){
+  tickerEl.innerHTML = '';
+  tiles = [];
+  for(var i=0;i<n;i++){
+    var tile = document.createElement('span');
+    tile.className = 'tile';
+    var digit = document.createElement('span');
+    digit.className = 'digit';
+    digit.textContent = '0';
+    tile.appendChild(digit);
+    tickerEl.appendChild(tile);
+    tiles.push(digit);
+  }
+}
+// ponytail: single-layer faux flip (text swap mid-animation), not a true two-sided 3D card; good enough for a status readout.
+function setDigit(digitEl, val){
+  if(digitEl.textContent === val) return;
+  var tile = digitEl.parentElement;
+  if(reduceMotion){ digitEl.textContent = val; return; }
+  tile.classList.remove('flip');
+  void tile.offsetWidth;
+  tile.classList.add('flip');
+  setTimeout(function(){ digitEl.textContent = val; }, 160);
+}
+function renderTicker(epochSeconds){
+  var s = String(epochSeconds);
+  if(s.length !== tiles.length) buildTiles(s.length);
+  for(var i=0;i<s.length;i++) setDigit(tiles[i], s[i]);
+}
+
+/* global timezone state */
+var tzSelect = document.getElementById('tzSelect');
+var offsetH = 0;
+
+function setText(id, v){
+  var el = document.getElementById(id);
+  if(el) el.textContent = v;
+}
+
+function updateNowDisplays(){
+  var nowMs = Date.now();
+  renderTicker(Math.floor(nowMs/1000));
+  var p = partsAtOffset(nowMs, offsetH);
+  var sub = fmtLocal(p) + ' 星期' + WD[p.wd];
+  setText('heroSub', sub);
+  setText('nowLocal', sub);
+  setText('nowISO', fmtISO(p, offsetH));
+  setText('nowCN', fmtCN(p));
+  setText('nowUnix', String(Math.floor(nowMs/1000)));
+}
+function scheduleTick(){
+  updateNowDisplays();
+  var delay = 1000 - (Date.now() % 1000);
+  setTimeout(scheduleTick, delay);
+}
+
+/* timestamp -> date */
+var tsIn = document.getElementById('tsIn');
+var tsErr = document.getElementById('tsErr');
+var unitSeg = document.getElementById('unitSeg');
+var tsUnit = 'auto';
+var lastTsMs = null;
+
+unitSeg.addEventListener('click', function(e){
+  var b = e.target.closest('.seg-btn');
+  if(!b) return;
+  var btns = unitSeg.querySelectorAll('.seg-btn');
+  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
+  b.classList.add('active');
+  tsUnit = b.dataset.unit;
+  updateTsResult();
+});
+
+function updateTsResult(){
+  var raw = tsIn.value.trim();
+  if(raw===''){ tsErr.hidden = true; lastTsMs=null; clearTsRows(); return; }
+  if(!/^-?\d+$/.test(raw)){ tsErr.hidden = false; lastTsMs=null; clearTsRows(); return; }
+  tsErr.hidden = true;
+  var num = Number(raw);
+  var ms;
+  if(tsUnit==='ms') ms = num;
+  else if(tsUnit==='s') ms = num*1000;
+  else ms = Math.abs(num) >= 1e12 ? num : num*1000;
+  lastTsMs = ms;
+  renderTsRows();
+}
+function renderTsRows(){
+  if(lastTsMs===null) return;
+  var p = partsAtOffset(lastTsMs, offsetH);
+  setText('tsOutLocal', fmtLocal(p) + ' 星期' + WD[p.wd]);
+  setText('tsOutISO', fmtISO(p, offsetH));
+  setText('tsOutRel', relative(lastTsMs));
+}
+function clearTsRows(){
+  setText('tsOutLocal','—'); setText('tsOutISO','—'); setText('tsOutRel','—');
+}
+tsIn.addEventListener('input', updateTsResult);
+
+/* date -> timestamp */
+var dtIn = document.getElementById('dtIn');
+var lastDtMs = null;
+function parseDTLocal(v){
+  var m = v.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if(!m) return null;
+  return {y:+m[1], mo:+m[2], d:+m[3], h:+m[4], mi:+m[5], s:+(m[6]||0)};
+}
+function updateDtResult(){
+  var p = parseDTLocal(dtIn.value);
+  if(!p){ lastDtMs=null; setText('dtOutS','—'); setText('dtOutMs','—'); return; }
+  lastDtMs = Date.UTC(p.y, p.mo-1, p.d, p.h, p.mi, p.s) - offsetH*3600000;
+  renderDtRows();
+}
+function renderDtRows(){
+  if(lastDtMs===null) return;
+  setText('dtOutS', String(Math.floor(lastDtMs/1000)));
+  setText('dtOutMs', String(lastDtMs));
+}
+dtIn.addEventListener('input', updateDtResult);
+
+/* timezone change re-renders everything derived from it */
+tzSelect.addEventListener('change', function(){
+  offsetH = parseInt(tzSelect.value, 10);
+  updateNowDisplays();
+  renderTsRows();
+  updateDtResult();
+});
+
+/* init */
+(function init(){
+  buildTiles(String(Math.floor(Date.now()/1000)).length);
+  var nowP = partsAtOffset(Date.now(), 0);
+  tsIn.value = String(Math.floor(Date.now()/1000));
+  dtIn.value = nowP.y+'-'+pad(nowP.mo)+'-'+pad(nowP.d)+'T'+pad(nowP.h)+':'+pad(nowP.mi)+':'+pad(nowP.s);
+  updateTsResult();
+  updateDtResult();
+  scheduleTick();
+})();
+
+})();
+</script>
+</body>
+</html>
