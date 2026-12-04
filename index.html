@@ -247,6 +247,7 @@ button.ticker:hover .tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 
   <footer class="foot">
     <p>Only whole-hour UTC offsets are supported; half-hour zones such as UTC+5:30 are not.</p>
     <p>All conversions run in your browser. Nothing is sent to a server.</p>
+    <p id="visits" hidden></p>
   </footer>
 </div>
 
@@ -463,6 +464,16 @@ tzSelect.addEventListener('change', function(){
   renderTsRows();
   updateDtResult();
 });
+
+/* total page views from GoatCounter; stays hidden if the request fails or is blocked */
+fetch('https://bigbigzhan.goatcounter.com/counter/TOTAL.json')
+  .then(function(r){ return r.ok ? r.json() : null; })
+  .then(function(d){
+    if(!d || !d.count) return;
+    var el = document.getElementById('visits');
+    el.textContent = d.count + ' visitors so far';
+    el.hidden = false;
+  }).catch(function(){});
 
 /* init */
 (function init(){
