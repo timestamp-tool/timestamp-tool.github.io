@@ -82,6 +82,10 @@ a{color:var(--signal);}
   100%{transform:rotateX(0deg);}
 }
 .hero-sub{font-family:var(--font-mono);font-size:13.5px;color:var(--slate);margin:0;}
+button.ticker{background:none;border:none;padding:6px;margin-left:auto;margin-right:auto;border-radius:12px;width:auto;}
+button.ticker:hover .tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px var(--signal), 0 2px 8px rgba(0,0,0,.45);}
+.hero-hint{font-size:11.5px;color:var(--slate-dim);margin:6px 0 0;min-height:1.6em;}
+.hero-hint.copied{color:var(--signal);}
 
 /* sections */
 .section{padding:26px 0;border-top:1px solid var(--rule);}
@@ -158,8 +162,9 @@ a{color:var(--signal);}
   </header>
 
   <section class="hero">
-    <div class="ticker" id="ticker" aria-hidden="true"></div>
+    <button type="button" class="ticker" id="ticker" title="Click to copy" aria-label="Copy current Unix timestamp"></button>
     <p class="hero-sub" id="heroSub">—</p>
+    <p class="hero-hint" id="heroHint" aria-live="polite">Click the timestamp to copy</p>
   </section>
 
   <section class="section">
@@ -309,6 +314,22 @@ document.addEventListener('click', function(e){
     btn.textContent = 'Copied';
     btn.classList.add('copied');
     setTimeout(function(){ btn.textContent = old; btn.classList.remove('copied'); }, 1200);
+  }).catch(function(){});
+});
+
+/* click the big ticker to copy the current Unix timestamp (seconds) */
+var heroHint = document.getElementById('heroHint');
+var hintTimer = null;
+document.getElementById('ticker').addEventListener('click', function(){
+  var ts = String(Math.floor(Date.now()/1000));
+  copyText(ts).then(function(){
+    heroHint.textContent = 'Copied ' + ts;
+    heroHint.classList.add('copied');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){
+      heroHint.textContent = 'Click the timestamp to copy';
+      heroHint.classList.remove('copied');
+    }, 1500);
   }).catch(function(){});
 });
 
