@@ -1,14 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#12151B">
-<title>时间戳转换</title>
-<meta name="description" content="时间戳与日期时间互转,目标时区可下拉选择(UTC-12 至 UTC+14),当前时间戳实时跳动显示。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<title>Timestamp Converter</title>
+<meta name="description" content="Convert Unix timestamps to dates and back, in any UTC offset from UTC-12 to UTC+14, with a live current timestamp.">
 <style>
 :root{
   --ink:#12151B;
@@ -22,8 +20,8 @@
   --signal-dim:rgba(62,123,250,.18);
   --alert:#E85C4A;
   --rule:rgba(242,238,226,.12);
-  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --font-cjk:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --font-cjk:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;
   --ease:cubic-bezier(.4,0,.2,1);
 }
 *{box-sizing:border-box;}
@@ -122,39 +120,39 @@ a{color:var(--signal);}
 </head>
 <body>
 <div class="wrap">
-  <h1 class="sr-only">时间戳转换</h1>
+  <h1 class="sr-only">Timestamp Converter</h1>
   <header class="topbar">
-    <div class="brand"><span class="dot" aria-hidden="true"></span>时间戳换算</div>
+    <div class="brand"><span class="dot" aria-hidden="true"></span>Timestamp Converter</div>
     <div class="tzpick">
-      <label for="tzSelect" class="sr-only">目标时区</label>
+      <label for="tzSelect" class="sr-only">Target time zone</label>
       <select id="tzSelect">
-        <option value="-12">UTC-12(贝克岛)</option>
-        <option value="-11">UTC-11(中途岛)</option>
-        <option value="-10">UTC-10(檀香山)</option>
-        <option value="-9">UTC-9(安克雷奇)</option>
-        <option value="-8">UTC-8(洛杉矶)</option>
-        <option value="-7">UTC-7(丹佛)</option>
-        <option value="-6">UTC-6(芝加哥)</option>
-        <option value="-5">UTC-5(纽约)</option>
-        <option value="-4">UTC-4(圣地亚哥)</option>
-        <option value="-3">UTC-3(圣保罗)</option>
+        <option value="-12">UTC-12 (Baker Island)</option>
+        <option value="-11">UTC-11 (Midway)</option>
+        <option value="-10">UTC-10 (Honolulu)</option>
+        <option value="-9">UTC-9 (Anchorage)</option>
+        <option value="-8">UTC-8 (Los Angeles)</option>
+        <option value="-7">UTC-7 (Denver)</option>
+        <option value="-6">UTC-6 (Chicago)</option>
+        <option value="-5">UTC-5 (New York)</option>
+        <option value="-4">UTC-4 (Santiago)</option>
+        <option value="-3">UTC-3 (São Paulo)</option>
         <option value="-2">UTC-2</option>
-        <option value="-1">UTC-1(亚速尔)</option>
-        <option value="0" selected>UTC+0(伦敦)</option>
-        <option value="1">UTC+1(柏林)</option>
-        <option value="2">UTC+2(开罗)</option>
-        <option value="3">UTC+3(莫斯科)</option>
-        <option value="4">UTC+4(迪拜)</option>
-        <option value="5">UTC+5(卡拉奇)</option>
-        <option value="6">UTC+6(达卡)</option>
-        <option value="7">UTC+7(曼谷)</option>
-        <option value="8">UTC+8(北京/上海)</option>
-        <option value="9">UTC+9(东京)</option>
-        <option value="10">UTC+10(悉尼)</option>
-        <option value="11">UTC+11(努美阿)</option>
-        <option value="12">UTC+12(奥克兰)</option>
-        <option value="13">UTC+13(萨摩亚)</option>
-        <option value="14">UTC+14(基里巴斯)</option>
+        <option value="-1">UTC-1 (Azores)</option>
+        <option value="0" selected>UTC+0 (London)</option>
+        <option value="1">UTC+1 (Berlin)</option>
+        <option value="2">UTC+2 (Cairo)</option>
+        <option value="3">UTC+3 (Moscow)</option>
+        <option value="4">UTC+4 (Dubai)</option>
+        <option value="5">UTC+5 (Karachi)</option>
+        <option value="6">UTC+6 (Dhaka)</option>
+        <option value="7">UTC+7 (Bangkok)</option>
+        <option value="8">UTC+8 (Beijing/Shanghai)</option>
+        <option value="9">UTC+9 (Tokyo)</option>
+        <option value="10">UTC+10 (Sydney)</option>
+        <option value="11">UTC+11 (Nouméa)</option>
+        <option value="12">UTC+12 (Auckland)</option>
+        <option value="13">UTC+13 (Samoa)</option>
+        <option value="14">UTC+14 (Kiribati)</option>
       </select>
     </div>
   </header>
@@ -165,85 +163,85 @@ a{color:var(--signal);}
   </section>
 
   <section class="section">
-    <h2 class="section-label">时间戳 → 日期时间</h2>
+    <h2 class="section-label">Timestamp → Date</h2>
     <div class="field">
-      <label for="tsIn">时间戳</label>
-      <input id="tsIn" class="input mono" inputmode="numeric" autocomplete="off" placeholder="例如 1700000000">
+      <label for="tsIn">Timestamp</label>
+      <input id="tsIn" class="input mono" inputmode="numeric" autocomplete="off" placeholder="e.g. 1700000000">
       <div class="seg" id="unitSeg">
-        <button type="button" class="seg-btn active" data-unit="auto">自动</button>
-        <button type="button" class="seg-btn" data-unit="s">秒</button>
-        <button type="button" class="seg-btn" data-unit="ms">毫秒</button>
+        <button type="button" class="seg-btn active" data-unit="auto">Auto</button>
+        <button type="button" class="seg-btn" data-unit="s">Seconds</button>
+        <button type="button" class="seg-btn" data-unit="ms">Milliseconds</button>
       </div>
     </div>
-    <p class="err" id="tsErr" hidden>请输入整数时间戳</p>
+    <p class="err" id="tsErr" hidden>Please enter an integer timestamp</p>
     <div class="rows">
       <div class="row">
-        <span class="row-label">本地时间</span>
+        <span class="row-label">Date &amp; time</span>
         <span class="row-value" id="tsOutLocal">—</span>
-        <button class="copy-btn" type="button" data-for="tsOutLocal">复制</button>
+        <button class="copy-btn" type="button" data-for="tsOutLocal">Copy</button>
       </div>
       <div class="row">
         <span class="row-label">ISO 8601</span>
         <span class="row-value" id="tsOutISO">—</span>
-        <button class="copy-btn" type="button" data-for="tsOutISO">复制</button>
+        <button class="copy-btn" type="button" data-for="tsOutISO">Copy</button>
       </div>
       <div class="row">
-        <span class="row-label">相对时间</span>
+        <span class="row-label">Relative</span>
         <span class="row-value" id="tsOutRel">—</span>
-        <button class="copy-btn" type="button" data-for="tsOutRel">复制</button>
+        <button class="copy-btn" type="button" data-for="tsOutRel">Copy</button>
       </div>
     </div>
   </section>
 
   <section class="section">
-    <h2 class="section-label">日期时间 → 时间戳</h2>
+    <h2 class="section-label">Date → Timestamp</h2>
     <div class="field">
-      <label for="dtIn">日期时间</label>
+      <label for="dtIn">Date &amp; time</label>
       <input id="dtIn" class="input mono" type="datetime-local" step="1" autocomplete="off">
     </div>
     <div class="rows">
       <div class="row">
-        <span class="row-label">Unix 秒</span>
+        <span class="row-label">Unix seconds</span>
         <span class="row-value" id="dtOutS">—</span>
-        <button class="copy-btn" type="button" data-for="dtOutS">复制</button>
+        <button class="copy-btn" type="button" data-for="dtOutS">Copy</button>
       </div>
       <div class="row">
-        <span class="row-label">Unix 毫秒</span>
+        <span class="row-label">Unix ms</span>
         <span class="row-value" id="dtOutMs">—</span>
-        <button class="copy-btn" type="button" data-for="dtOutMs">复制</button>
+        <button class="copy-btn" type="button" data-for="dtOutMs">Copy</button>
       </div>
     </div>
   </section>
 
   <section class="section">
-    <h2 class="section-label">此刻的常见格式</h2>
+    <h2 class="section-label">Now, in common formats</h2>
     <div class="rows">
       <div class="row">
-        <span class="row-label">本地时间</span>
+        <span class="row-label">Date &amp; time</span>
         <span class="row-value" id="nowLocal">—</span>
-        <button class="copy-btn" type="button" data-for="nowLocal">复制</button>
+        <button class="copy-btn" type="button" data-for="nowLocal">Copy</button>
       </div>
       <div class="row">
         <span class="row-label">ISO 8601</span>
         <span class="row-value" id="nowISO">—</span>
-        <button class="copy-btn" type="button" data-for="nowISO">复制</button>
+        <button class="copy-btn" type="button" data-for="nowISO">Copy</button>
       </div>
       <div class="row">
-        <span class="row-label">中文格式</span>
+        <span class="row-label">Readable</span>
         <span class="row-value" id="nowCN">—</span>
-        <button class="copy-btn" type="button" data-for="nowCN">复制</button>
+        <button class="copy-btn" type="button" data-for="nowCN">Copy</button>
       </div>
       <div class="row">
-        <span class="row-label">Unix 秒</span>
+        <span class="row-label">Unix seconds</span>
         <span class="row-value" id="nowUnix">—</span>
-        <button class="copy-btn" type="button" data-for="nowUnix">复制</button>
+        <button class="copy-btn" type="button" data-for="nowUnix">Copy</button>
       </div>
     </div>
   </section>
 
   <footer class="foot">
-    <p>目标时区只支持整点 UTC 偏移,不含 UTC+5:30 这类半小时时区。</p>
-    <p>所有换算都在你的浏览器里完成,不会把时间发去服务器。</p>
+    <p>Only whole-hour UTC offsets are supported; half-hour zones such as UTC+5:30 are not.</p>
+    <p>All conversions run in your browser. Nothing is sent to a server.</p>
   </footer>
 </div>
 
@@ -251,7 +249,8 @@ a{color:var(--signal);}
 (function(){
 "use strict";
 
-var WD = ['日','一','二','三','四','五','六'];
+var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function pad(n){ return String(n).padStart(2,'0'); }
 
 function partsAtOffset(epochMs, offsetH){
@@ -267,20 +266,21 @@ function fmtISO(p, offsetH){
   var tag = offsetH===0 ? 'Z' : (offsetH>0?'+':'-')+pad(Math.abs(offsetH))+':00';
   return p.y+'-'+pad(p.mo)+'-'+pad(p.d)+'T'+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s)+tag;
 }
-function fmtCN(p){ return p.y+'年'+p.mo+'月'+p.d+'日 '+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s); }
+function fmtReadable(p){ return WD[p.wd]+', '+MON[p.mo-1]+' '+p.d+', '+p.y+' '+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s); }
 function relative(epochMs){
   var diff = Math.round((epochMs - Date.now())/1000);
   var abs = Math.abs(diff);
-  if(abs < 1) return '刚刚';
-  var units = [[31536000,'年'],[2592000,'个月'],[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']];
+  if(abs < 1) return 'just now';
+  var units = [[31536000,'year'],[2592000,'month'],[86400,'day'],[3600,'hour'],[60,'minute'],[1,'second']];
   for(var i=0;i<units.length;i++){
     var sec = units[i][0], label = units[i][1];
     if(abs >= sec){
       var v = Math.floor(abs/sec);
-      return diff>=0 ? (v+label+'后') : (v+label+'前');
+      var u = v+' '+label+(v===1?'':'s');
+      return diff>=0 ? ('in '+u) : (u+' ago');
     }
   }
-  return '刚刚';
+  return 'just now';
 }
 
 /* clipboard, with a fallback for non-secure contexts (e.g. local file://) */
@@ -306,7 +306,7 @@ document.addEventListener('click', function(e){
   if(!target || target.textContent==='—') return;
   copyText(target.textContent).then(function(){
     var old = btn.textContent;
-    btn.textContent = '已复制';
+    btn.textContent = 'Copied';
     btn.classList.add('copied');
     setTimeout(function(){ btn.textContent = old; btn.classList.remove('copied'); }, 1200);
   }).catch(function(){});
@@ -359,11 +359,11 @@ function updateNowDisplays(){
   var nowMs = Date.now();
   renderTicker(Math.floor(nowMs/1000));
   var p = partsAtOffset(nowMs, offsetH);
-  var sub = fmtLocal(p) + ' 星期' + WD[p.wd];
+  var sub = fmtLocal(p) + ' ' + WD[p.wd];
   setText('heroSub', sub);
   setText('nowLocal', sub);
   setText('nowISO', fmtISO(p, offsetH));
-  setText('nowCN', fmtCN(p));
+  setText('nowCN', fmtReadable(p));
   setText('nowUnix', String(Math.floor(nowMs/1000)));
 }
 function scheduleTick(){
@@ -405,7 +405,7 @@ function updateTsResult(){
 function renderTsRows(){
   if(lastTsMs===null) return;
   var p = partsAtOffset(lastTsMs, offsetH);
-  setText('tsOutLocal', fmtLocal(p) + ' 星期' + WD[p.wd]);
+  setText('tsOutLocal', fmtLocal(p) + ' ' + WD[p.wd]);
   setText('tsOutISO', fmtISO(p, offsetH));
   setText('tsOutRel', relative(lastTsMs));
 }
